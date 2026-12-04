@@ -7,7 +7,8 @@ from .base import (DATA, OK, OVERFLOW, OVERWRITTEN, Cell, Field, Grid,
                    MapRow, ModelError, Result, Status, TopicModel)
 
 COLS = 8                                  # one row = 8 bits
-LIMITS = {"signed": (-2**31, 2**31 - 1), "unsigned": (0, 2**32 - 1)}
+TYPES = ("signed", "unsigned")
+MAX_TYPED = 2**63 - 1                    # biggest number the C program can read
 
 
 class IntegerModel(TopicModel):
@@ -28,7 +29,7 @@ class IntegerModel(TopicModel):
     def validate(self, inputs):
         errors = []
         kind = inputs["type"]
-        if kind not in LIMITS:
+        if kind not in TYPES:
             errors.append("Type must be signed or unsigned.")
         if inputs["op"] not in ("+", "-", "x", "*"):
             errors.append("Operator must be +, - or x.")
@@ -36,10 +37,8 @@ class IntegerModel(TopicModel):
             text = str(inputs[key]).strip()
             if not re.fullmatch(r"-?\d+", text):
                 errors.append(f"{label} must be a whole number.")
-            elif kind in LIMITS:
-                low, high = LIMITS[kind]
-                if not low <= int(text) <= high:
-                    errors.append(f"{label} must be between {low} and {high} for {kind} numbers.")
+            elif not -MAX_TYPED - 1 <= int(text) <= MAX_TYPED:
+                errors.append(f"{label} is too big even for 64 bits.")
         return errors
 
     def args(self, inputs):
@@ -72,18 +71,23 @@ class IntegerModel(TopicModel):
         grid = Grid(cols=COLS, row_labels=labels, cells=cells)
 
         if overflow:
-            status = Status(OVERFLOW, f"Overflow detected: {real} does not fit in {kind} int.",
-                            f"Range is {low} to {high}. Stored {stored} instead.")
+            status = Status(OVERFLOW, f"Overflow detected: expected {real}, returned {stored}.",
+                            f"Range of {kind} int is {low} to {high}.")
         else:
             status = Status(OK, f"No overflow: {real} fits in {kind} int.",
                             f"Range is {low} to {high}.")
 
+        notes = [f"{label} {calc.data[key]} does not fit in {kind} int: "
+                 f"it was stored as {calc.data['stored_' + key]}."
+                 for key, label in (("a", "First number"), ("b", "Second number"))
+                 if calc.data[key] != calc.data["stored_" + key]]
+
         grouped = " ".join(pattern[i:i + COLS] for i in range(0, bits, COLS))
         rows = [
-            MapRow("real", real, "computed in 64 bits",
+            MapRow("expected", real, "exact math result",
                    f"too big for {bits} bits" if overflow else "fits", overflow),
-            MapRow("stored", stored, f"{kind} int, {bits} bits",
-                   "WRAPPED AROUND" if overflow else "same as real", overflow),
+            MapRow("returned", stored, f"{kind} int, {bits} bits",
+                   "WRAPPED AROUND" if overflow else "same as expected", overflow),
             MapRow("range", f"{low} .. {high}", "limits of this type"),
             MapRow("bits", grouped, "bit 31 is the sign bit" if kind == "signed"
                    else "bit 31 is the highest bit"),
@@ -91,6 +95,7 @@ class IntegerModel(TopicModel):
         return Result(topic=self.name, inputs=inputs, status=status, grid=grid,
                       map_headers=["Item", "Value", "Note"], map_rows=rows,
                       explanation=self.lesson if overflow else self.ok_text,
+                      notes=notes,
                       caption=f"{bits}-bit {kind} integer \u00b7 one row = 8 bits",
                       source_note="The result comes from the real C program.",
                       tip="An integer overflow does not crash: check the value, not just the program.")

@@ -4,9 +4,7 @@
 #include <math.h>
 #include <string.h>
 
-/* Usage: ./float_overflow <a> <+|-|x> <b>   ('x' or '*' = multiplication)
- * The calculation is done in double (64 bits), then stored in a float (32 bits).
- * If the double is bigger than FLT_MAX, a floating point overflow occurs. */
+
 
 /* the 32 bits of a float, as they are in memory */
 static unsigned int float_bits(float f)

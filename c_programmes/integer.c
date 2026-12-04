@@ -73,31 +73,55 @@ int my_unsigned_mul(unsigned int a, unsigned int b, unsigned int *r)
     return 0;
 }
 
-void test_signed(int a, char op, int b)
+/* printf cannot print __int128, so build the text by hand */
+static const char *big_text(__int128 v, char *buf, size_t size)
 {
+    int negative = v < 0;
+    unsigned __int128 u = negative ? -(unsigned __int128)v : (unsigned __int128)v;
+    char *p = buf + size - 1;
+    *p = '\0';
+    do { *--p = (char)('0' + (int)(u % 10)); u /= 10; } while (u != 0);
+    if (negative) *--p = '-';
+    return p;
+}
+
+/* the expected value: computed from the numbers exactly as they were typed */
+static __int128 expected(long long a, char op, long long b)
+{
+    if (op == '+') return (__int128)a + b;
+    if (op == '-') return (__int128)a - b;
+    return (__int128)a * b;
+}
+
+void test_signed(long long typed_a, char op, long long typed_b)
+{
+    /* a number that is too big for an int is cut to its low 32 bits */
+    int a = (int)typed_a, b = (int)typed_b;
+    char text[48];
     int r = 0, overflow;
-    long long real;
 
     printf("[INFO] topic=integer type=signed bits=32 min=%d max=%d | signed int, %zu bytes\n",
            INT_MIN, INT_MAX, sizeof(int));
 
     if (op == '+') {
         overflow = my_add_overflow(a, b, &r);
-        real = (long long)a + b;
         if (overflow) r = (int)((unsigned int)a + (unsigned int)b);   /* value the computer stores */
     }
     else if (op == '-') {
         overflow = my_sub_overflow(a, b, &r);
-        real = (long long)a - b;
         if (overflow) r = (int)((unsigned int)a - (unsigned int)b);
     }
     else {
         overflow = my_mul_overflow(a, b, &r);
-        real = (long long)a * b;
         if (overflow) r = (int)((unsigned int)a * (unsigned int)b);
     }
 
-    printf("[INFO] a=%d op=%c b=%d real=%lld | %d %c %d\n", a, op, b, real, a, op, b);
+    __int128 real = expected(typed_a, op, typed_b);
+    if (a != typed_a || b != typed_b || real < INT_MIN || real > INT_MAX)
+        overflow = 1;
+
+    printf("[INFO] a=%lld op=%c b=%lld stored_a=%d stored_b=%d real=%s | expected value\n",
+           typed_a, op, typed_b, a, b, big_text(real, text, sizeof(text)));
 
     if (overflow)
         printf("[OVERFLOW] stored=%d | signed overflow, the result wrapped around\n", r);
@@ -105,30 +129,33 @@ void test_signed(int a, char op, int b)
         printf("[OK] result=%d | the result fits\n", r);
 }
 
-void test_unsigned(unsigned int a, char op, unsigned int b)
+void test_unsigned(long long typed_a, char op, long long typed_b)
 {
+    unsigned int a = (unsigned int)typed_a, b = (unsigned int)typed_b;
+    char text[48];
     unsigned int r = 0;
     int overflow;
-    char real[32];
 
     printf("[INFO] topic=integer type=unsigned bits=32 min=0 max=%u | unsigned int, %zu bytes\n",
            UINT_MAX, sizeof(unsigned int));
 
     if (op == '+') {
         overflow = my_unsigned_add(a, b, &r);
-        snprintf(real, sizeof(real), "%llu", (unsigned long long)a + b);
     }
     else if (op == '-') {
         overflow = my_unsigned_sub(a, b, &r);
-        snprintf(real, sizeof(real), "%lld", (long long)a - (long long)b);
     }
     else {
         overflow = my_unsigned_mul(a, b, &r);
-        snprintf(real, sizeof(real), "%llu", (unsigned long long)a * b);
         if (overflow) r = a * b;                  /* value the computer stores */
     }
 
-    printf("[INFO] a=%u op=%c b=%u real=%s | %u %c %u\n", a, op, b, real, a, op, b);
+    __int128 real = expected(typed_a, op, typed_b);
+    if (a != typed_a || b != typed_b || real < 0 || real > UINT_MAX)
+        overflow = 1;
+
+    printf("[INFO] a=%lld op=%c b=%lld stored_a=%u stored_b=%u real=%s | expected value\n",
+           typed_a, op, typed_b, a, b, big_text(real, text, sizeof(text)));
 
     if (overflow)
         printf("[OVERFLOW] stored=%u | unsigned wraparound\n", r);
@@ -153,21 +180,13 @@ int main(int argc, char *argv[])
         return 2;
     }
 
-    if (strcmp(argv[1], "signed") == 0) {
-        test_signed(atoi(argv[2]), op, atoi(argv[4]));
-    }
-    else if (strcmp(argv[1], "unsigned") == 0) {
-        if (argv[2][0] == '-' || argv[4][0] == '-') {
-            fprintf(stderr, "Unsigned numbers cannot be negative\n");
-            return 2;
-        }
+    long long a = strtoll(argv[2], NULL, 10);
+    long long b = strtoll(argv[4], NULL, 10);
 
-        test_unsigned(
-            (unsigned int)strtoul(argv[2], NULL, 10),
-            op,
-            (unsigned int)strtoul(argv[4], NULL, 10)
-        );
-    }
+    if (strcmp(argv[1], "signed") == 0)
+        test_signed(a, op, b);
+    else if (strcmp(argv[1], "unsigned") == 0)
+        test_unsigned(a, op, b);
     else {
         fprintf(stderr, "Unknown type (use signed or unsigned)\n");
         return 2;

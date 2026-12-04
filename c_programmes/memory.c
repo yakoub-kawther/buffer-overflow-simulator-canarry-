@@ -3,16 +3,11 @@
 #include <string.h>
 #include <stdint.h>
 
-/* Usage: ./memory <ram|disk|flash> <bytes>
- * ram   : two real heap blocks, too many bytes are written in the first one.
- * disk  : a virtual disk (a temporary file) of 8 blocks.
- * flash : a virtual fake flash drive: it claims 16 blocks but really has 8.
- * Your real disk and USB drives are never touched. */
 
 #define BLOCK 8              /* bytes per block */
 #define RAM_BLOCK 16         /* bytes asked from malloc */
 #define REAL (8 * BLOCK)     /* real size of the virtual devices */
-#define CLAIMED (16 * BLOCK) /* size the fake flash drive claims */
+#define CLAIMED (16 * BLOCK) 
 #define ADDR(p) ((unsigned long)(uintptr_t)(p))
 
 static void print_bytes(const char *when, const unsigned char *bytes, size_t n)
@@ -24,7 +19,7 @@ static void print_bytes(const char *when, const unsigned char *bytes, size_t n)
     fflush(stdout);
 }
 
-/* ---------------------------------------------------------------- RAM */
+
 static void test_ram(int count)
 {
     unsigned char *a = malloc(RAM_BLOCK);
@@ -46,7 +41,7 @@ static void test_ram(int count)
     print_bytes("before", a, shown);
 
     for (int i = 0; i < count; i++)
-        ((volatile unsigned char *)a)[i] = 'A';   /* no check: the bug */
+        ((volatile unsigned char *)a)[i] = 'A';   
 
     print_bytes("after", a, shown);
     if (count > RAM_BLOCK)
@@ -55,11 +50,11 @@ static void test_ram(int count)
         printf("[OK] written=%d | inside the block\n", count);
     fflush(stdout);
 
-    free(a);      /* if the heap bookkeeping is damaged, the program stops here */
+    free(a);     
     free(b);
 }
 
-/* ---------------------------------------------------------------- virtual drives */
+
 static void read_drive(FILE *drive, unsigned char *out)
 {
     rewind(drive);

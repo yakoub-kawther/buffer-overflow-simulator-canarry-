@@ -63,7 +63,9 @@ def run(topic: str, inputs: Optional[dict] = None) -> Result:
     try:
         result = model.build(parser.parse_output(output.stdout), inputs)
     except ModelError as error:
-        return _error(model, inputs, explain.unreadable_message(), notes=[str(error)], output=output)
+        message = (explain.crashed_message(output.signal_name or f"exit code {output.return_code}")
+                   if _crashed(output) else explain.unreadable_message())
+        return _error(model, inputs, message, notes=[str(error)], output=output)
     except Exception as error:                      # a bug in a model must not close the window
         return _error(model, inputs, explain.internal_message(error), output=output)
 
@@ -71,13 +73,20 @@ def run(topic: str, inputs: Optional[dict] = None) -> Result:
     return result
 
 
+def _crashed(output) -> bool:
+    """True when the process did not end normally (exit code check)."""
+    return output.signal_name is not None or output.return_code not in (0, None)
+
+
 def _attach(result: Result, output) -> Result:
     """Add what the engine knows about the process: exit code, stderr, raw lines, crash."""
     result.return_code = output.return_code
     result.stderr = output.stderr.strip()
     result.raw_lines = output.stdout.splitlines()
-    if output.signal_name:
+    if output.signal_name:                           # killed by a signal / crash code
         result.crash = explain.crash_from(output.signal_name)
+    elif _crashed(output):                           # any other non-zero exit code
+        result.crash = explain.crash_from_exit_code(output.return_code)
     return result
 
 

@@ -25,6 +25,18 @@ def crash_from(signal_name: str) -> Crash:
     return Crash(signal=signal_name, text=text, note=note)
 
 
+def crash_from_exit_code(return_code: int) -> Crash:
+    """The program ended by itself (no signal) but with a code other than 0."""
+    return Crash(signal=f"exit code {return_code}",
+                 text=f"The program ended with exit code {return_code} instead of 0, "
+                      "so it did not finish normally.",
+                 note="")
+
+
+def crashed_message(label: str) -> str:
+    return f"The program crashed ({label}) before it finished its report."
+
+
 def inputs_message() -> str:
     return "Check your inputs."
 
