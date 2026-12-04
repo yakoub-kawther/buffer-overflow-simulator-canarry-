@@ -3,6 +3,17 @@
 #include <string.h>
 #include <stdint.h>
 
+#ifdef _WIN32
+#include <signal.h>
+/* On Windows abort() opens an error dialog and the program never ends.
+ * This handler ends the program at once, with no dialog. */
+static void on_abort(int sig)
+{
+    (void)sig;
+    _exit(3);
+}
+#endif
+
 #define SIZE 12
 #define CANARY 0xDEADBEEF
 #define ADDR(p) ((unsigned long)(uintptr_t)(p))
@@ -43,6 +54,10 @@ __attribute__((noinline)) void copy_and_check(char *input)
 
 int main(int argc, char *argv[])
 {
+#ifdef _WIN32
+    signal(SIGABRT, on_abort);
+#endif
+
     if (argc != 2) {
         fprintf(stderr, "Usage: %s <text>\n", argv[0]);
         return 2;
