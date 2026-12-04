@@ -1,0 +1,18 @@
+# CANARRY - Buffer Overflow Simulator
+#
+# No pip packages are needed: the project uses only the Python standard library.
+#
+# System requirements
+#   - Linux
+#   - Python 3.8 or newer
+#   - Tkinter   (Fedora: python3-tkinter   Ubuntu/Debian: python3-tk)
+#   - gcc
+#
+# Install on Fedora:
+#   sudo dnf install python3 python3-tkinter gcc
+#
+# Install on Ubuntu/Debian:
+#   sudo apt install python3 python3-tk gcc
+#
+# Run (from the project folder, in the system terminal):
+#   python3 main.py

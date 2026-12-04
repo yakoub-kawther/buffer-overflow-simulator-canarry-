@@ -7,12 +7,13 @@ from tkinter import ttk
 
 from engine.api import list_topics, prepare, run
 
+from . import array_view, list_view, matrix_view, memory_view, stack_view
 from . import theme as t
 
 WIDTH = 1160
 LEFT, RIGHT = 32, 1128                 # page margins
 SPLIT_L, SPLIT_R = 560, 580            # right edge of card 02, left edge of card 03
-TOPIC_NAMES = {"string": "String", "integer": "Integer"}
+TOPIC_NAMES = {"string": "String", "integer": "Integer", "float": "Float", "array": "Array", "matrix": "Matrix", "list": "Linked list", "stack": "Stack", "memory": "Memory"}
 
 
 class ZoomCanvas(tk.Canvas):
@@ -186,6 +187,18 @@ class App(tk.Tk):
         if self.topic == "integer":
             places = [(104, 130), (246, 180), (438, 80), (530, 180)]
             type_x, button_x = 722, 910
+        elif self.topic == "float":
+            places = [(104, 230), (346, 90), (448, 230)]
+            type_x, button_x = 700, 890
+        elif self.topic == "list":
+            places = [(104, 120), (236, 380)]
+            type_x, button_x = 632, 820
+        elif self.topic == "memory":
+            places = [(104, 150), (266, 350)]
+            type_x, button_x = 632, 820
+        elif self.topic in ("matrix", "stack"):
+            places = [(104, 247), (363, 247)]
+            type_x, button_x = 632, 820
         else:
             places = [(104, 506)]
             type_x, button_x = 632, 820
@@ -246,7 +259,7 @@ class App(tk.Tk):
             y = self.banner(y, "CRASH", f"{result.crash.signal}: {result.crash.text} "
                                         f"{result.crash.note}", t.PINK, t.RED_TEXT)
         if result.notes:
-            y = self.banner(y, "NOTE", " ".join(result.notes), t.CARD, t.INK)
+            y = self.banner(y, "NOTE", "\n".join(result.notes), t.CARD, t.INK)
         y = self.banner(y, "WHY", result.explanation, t.CARD, t.INK)
         return self.banner(y, "TIP", result.tip, t.LAVENDER, t.INK) - 12
 
@@ -258,6 +271,16 @@ class App(tk.Tk):
         return end + 12
 
     def draw_behaviour(self, result, top):
+        if result.topic == "array":
+            return array_view.draw(self, result, top)
+        if result.topic == "matrix":
+            return matrix_view.draw(self, result, top)
+        if result.topic == "list":
+            return list_view.draw(self, result, top)
+        if result.topic == "stack":
+            return stack_view.draw(self, result, top)
+        if result.topic == "memory":
+            return memory_view.draw(self, result, top)
         grid = result.grid
         x1, x2 = 52, SPLIT_L - 20
         self.badge(x1, top + 20, "02")
@@ -289,10 +312,10 @@ class App(tk.Tk):
         for cell in grid.cells:
             cx = start + cell.col * (w + gap)
             cy = y + cell.row * (h + gap)
-            fill, line, ink = self.cell_colors(cell, grid.row_labels[cell.row])
+            fill, line, ink = self.cell_colors(cell, "beyond" if cell.tip == "beyond" else grid.row_labels[cell.row])
             self.box(cx, cy, cx + w, cy + h, r=9, fill=fill, outline=line,
                      width=3 if cell.emphasis else
-                     2 if cell.state == "overwritten" and result.topic == "string" else 1,
+                     2 if cell.state == "overwritten" and result.topic != "integer" else 1,
                      dash=(4, 3) if cell.simulated else None)
             self.write(cx + w / 2, cy + h / 2, cell.value, 14, ink, mono=True, anchor="center")
         y += len(grid.row_labels) * (h + gap) + 12
@@ -303,6 +326,13 @@ class App(tk.Tk):
                       (t.RETURN_FILL, "Return address")]
             if "beyond" in grid.row_labels:
                 legend.append((t.BEYOND_FILL, "Beyond"))
+        elif result.topic == "array":
+            legend = [(t.LAVENDER, "Array"), (t.CANARY_FILL, "Canary")]
+            if len(grid.row_labels) > grid.row_labels.index("canary") + 1:
+                legend.append((t.BEYOND_FILL, "Beyond"))
+        elif result.topic == "float":
+            legend = [(t.SIGN_FILL, "Sign"), (t.EXPONENT_FILL, "Exponent"),
+                      (t.MANTISSA_FILL, "Mantissa")]
         else:
             legend = [(t.LAVENDER, "Your data"), (t.RED_FILL, "Overwritten")]
         lx = x1
@@ -313,6 +343,8 @@ class App(tk.Tk):
         if result.topic == "integer":
             y = self.write(x1, y + 20, "Thick border = sign bit" if result.inputs["type"] == "signed"
                            else "Unsigned: no sign bit", 11, t.MUTED)
+        elif result.topic == "float":
+            y = self.write(x1, y + 20, "Dark border = overflow", 11, t.MUTED)
         else:
             y = self.write(x1, y + 20, "Dark border = overwritten · dashed = simulated position",
                            11, t.MUTED)
@@ -321,6 +353,11 @@ class App(tk.Tk):
     @staticmethod
     def cell_colors(cell, region):
         """fill, outline, text color of one box."""
+        part = cell.tip.split(" ")[0]
+        floats = {"sign": t.SIGN_FILL, "exponent": t.EXPONENT_FILL, "mantissa": t.MANTISSA_FILL}
+        if part in floats and cell.tip != "sign bit":       # "sign bit" is the integer view
+            fill = floats[part]
+            return fill, t.INK if cell.state == "overwritten" else fill, t.INK
         regions = {"canary": t.CANARY_FILL, "return addr": t.RETURN_FILL, "beyond": t.BEYOND_FILL}
         if region in regions:                  # the color says where, a dark border says "changed"
             changed = cell.state == "overwritten"
@@ -332,6 +369,12 @@ class App(tk.Tk):
         return t.PAGE, t.MUTED, t.MUTED
 
     def draw_map(self, result, top):
+        if result.topic == "memory":
+            return memory_view.draw_map(self, result, top)
+        if result.topic == "list":
+            return list_view.draw_map(self, result, top)
+        if result.topic in ("array", "matrix", "stack"):
+            return array_view.draw_map(self, result, top)
         x1, x2 = SPLIT_R + 24, RIGHT - 24
         self.badge(SPLIT_R + 20, top + 20, "03", fill=t.DARK_LINE, color=t.ON_DARK)
         self.write(SPLIT_R + 72, top + 35, "Memory map", 18, t.ON_DARK, True, anchor="w")
@@ -366,6 +409,6 @@ class App(tk.Tk):
         self.canvas.create_line(x1, y, x2, y, fill=t.DARK_LINE)
 
         y += 28
-        heading = "REAL + SIMULATED MEMORY" if result.topic == "string" else "REAL RESULT"
+        heading = "REAL + SIMULATED MEMORY" if result.topic in ("string", "array") else "REAL RESULT"
         y = self.write(x1, y, heading, 10, t.ON_DARK_MUTED, True)
         return self.write(x1, y + 12, result.source_note, 13, t.ON_DARK_MUTED, width=x2 - x1) + 24

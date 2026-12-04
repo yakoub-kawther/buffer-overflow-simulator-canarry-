@@ -2,10 +2,16 @@
 from .base import (DATA, ERROR, OK, OVERFLOW, OVERWRITTEN, UNDERFLOW, UNTOUCHED, WARNING,
                    Cell, Crash, Event, Field, Grid, MapRow, ModelError, Result, Status,
                    TopicModel)
+from .array_model import ArrayModel
+from .float_model import FloatModel
 from .integer_model import IntegerModel
+from .list_model import ListModel
+from .matrix_model import MatrixModel
+from .memory_model import MemoryModel
+from .stack_model import StackModel
 from .string_model import StringModel
 
-MODELS = [StringModel(), IntegerModel()]      # the order of the topic list
+MODELS = [StringModel(), IntegerModel(), FloatModel(), ArrayModel(), MatrixModel(), ListModel(), StackModel(), MemoryModel()]      # the order of the topic list
 
 
 def get_model(name: str) -> TopicModel:

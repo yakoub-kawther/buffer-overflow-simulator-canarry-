@@ -1,0 +1,21 @@
+# compiled C programs
+build/
+*.exe
+*.o
+
+# Python cache
+__pycache__/
+*.pyc
+
+# virtual environments
+venv/
+.venv/
+
+# editor and system files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# downloaded update archives
+*.zip

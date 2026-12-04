@@ -1,11 +1,12 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #define N 3
 #define DATA_SIZE 8
+#define ADDR(p) ((unsigned long)(uintptr_t)(p))
 
 struct node {
     char data[DATA_SIZE];
@@ -13,19 +14,31 @@ struct node {
     struct node *prev;
 };
 
+/* print one node as it really is in memory */
+static void print_node(int number, const struct node *n)
+{
+    const unsigned char *bytes = (const unsigned char *)n;
+
+    printf("[ADDR] name=node%d addr=0x%lx next=0x%lx prev=0x%lx bytes=",
+           number, ADDR(n), ADDR(n->next), ADDR(n->prev));
+    for (size_t i = 0; i < sizeof(*n); i++)
+        printf("%02X", bytes[i]);
+    printf("\n");
+}
+
 int main(int argc, char *argv[])
 {
     if (argc != 3 || atoi(argv[1]) < 1 || atoi(argv[1]) > N) {
-        printf("Usage: %s <node 1..%d> <text>\n", argv[0], N);
+        fprintf(stderr, "Usage: %s <node 1..%d> <text>\n", argv[0], N);
         return 2;
     }
 
     int target = atoi(argv[1]) - 1;
     char *text = argv[2];
 
-    printf("[INFO] list of %d nodes, node size=%zu bytes: data=%d bytes, next at +%zu, prev at +%zu\n",
+    printf("[INFO] topic=list nodes=%d node_size=%zu data_size=%d next_at=%zu prev_at=%zu | list of %d nodes\n",
            N, sizeof(struct node), DATA_SIZE,
-           offsetof(struct node, next), offsetof(struct node, prev));
+           offsetof(struct node, next), offsetof(struct node, prev), N);
 
     struct node *nodes[N];
     struct node *exp_next[N], *exp_prev[N];
@@ -45,32 +58,30 @@ int main(int argc, char *argv[])
         exp_prev[i] = nodes[i]->prev;
     }
 
-    // Print addresses
-    for (int i = 0; i < N; i++) {
-        printf("[ADDR] node%d = %p  next at %p  prev at %p\n",
-               i + 1, (void *)nodes[i],
-               (void *)&nodes[i]->next, (void *)&nodes[i]->prev);
-    }
-
-    printf("[INFO] writing %zu bytes in the data of node %d (capacity %d)\n",
-           strlen(text) + 1, target + 1, DATA_SIZE);
+    printf("[INFO] target=%d written=%zu capacity=%d | writing in the data of node %d\n",
+           target + 1, strlen(text) + 1, DATA_SIZE, target + 1);
+    fflush(stdout);
 
     // Vulnerability: no length check
     strcpy(nodes[target]->data, text);
+
+    // Print the nodes after the copy
+    for (int i = 0; i < N; i++)
+        print_node(i + 1, nodes[i]);
 
     // Check pointer corruption
     int damaged = 0;
 
     for (int i = 0; i < N; i++) {
         if (nodes[i]->next != exp_next[i]) {
-            printf("[OVERFLOW] node%d next pointer corrupted: expected %p, found %p\n",
-                   i + 1, (void *)exp_next[i], (void *)nodes[i]->next);
+            printf("[OVERFLOW] node=%d field=next expected=0x%lx found=0x%lx | next pointer corrupted\n",
+                   i + 1, ADDR(exp_next[i]), ADDR(nodes[i]->next));
             damaged = 1;
         }
 
         if (nodes[i]->prev != exp_prev[i]) {
-            printf("[OVERFLOW] node%d prev pointer corrupted: expected %p, found %p\n",
-                   i + 1, (void *)exp_prev[i], (void *)nodes[i]->prev);
+            printf("[OVERFLOW] node=%d field=prev expected=0x%lx found=0x%lx | prev pointer corrupted\n",
+                   i + 1, ADDR(exp_prev[i]), ADDR(nodes[i]->prev));
             damaged = 1;
         }
     }
@@ -94,19 +105,17 @@ int main(int argc, char *argv[])
     }
 
     if (nodes[N - 1]->next != NULL)
-        printf("[LOST] the end of the list is broken: next of node%d is not NULL, a walk would never stop\n", N);
+        printf("[LOST] way=end node=%d | the next of the last node is not NULL, a walk would never stop\n", N);
 
     if (forward < N)
-        printf("[LOST] going forward from node1 we reach only %d of %d nodes (node%d and after are lost)\n",
-               forward, N, forward + 1);
+        printf("[LOST] way=forward reach=%d total=%d | going forward from node1\n", forward, N);
 
     if (backward < N)
-        printf("[LOST] going backward from node%d we reach only %d of %d nodes\n",
-               N, backward, N);
+        printf("[LOST] way=backward reach=%d total=%d | going backward from the last node\n", backward, N);
 
     if (!damaged)
-        printf("[OK] all pointers intact, all %d nodes reachable\n", N);
+        printf("[OK] nodes=%d | all pointers intact\n", N);
 
-    printf("[RETURN] ok\n");
+    printf("[RETURN] status=ok | finished normally\n");
     return 0;
 }

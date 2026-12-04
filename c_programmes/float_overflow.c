@@ -2,10 +2,19 @@
 #include <stdlib.h>
 #include <float.h>
 #include <math.h>
+#include <string.h>
 
 /* Usage: ./float_overflow <a> <+|-|x> <b>   ('x' or '*' = multiplication)
  * The calculation is done in double (64 bits), then stored in a float (32 bits).
  * If the double is bigger than FLT_MAX, a floating point overflow occurs. */
+
+/* the 32 bits of a float, as they are in memory */
+static unsigned int float_bits(float f)
+{
+    unsigned int u;
+    memcpy(&u, &f, sizeof(u));
+    return u;
+}
 
 int main(int argc, char *argv[])
 {
@@ -36,17 +45,18 @@ int main(int argc, char *argv[])
     fflush(stdout);
 
     if (isinf(d)) {
-        printf("[OVERFLOW] kind=double value=%s max=%e | the double itself overflowed\n",
-               d > 0 ? "+inf" : "-inf", DBL_MAX);
+        f = d > 0 ? INFINITY : -INFINITY;
+        printf("[OVERFLOW] kind=double value=%s max=%e bits=0x%08X | the double itself overflowed\n",
+               d > 0 ? "+inf" : "-inf", DBL_MAX, float_bits(f));
     }
     else if (d > FLT_MAX || d < -FLT_MAX) {
-        f = d > 0 ? INFINITY : -INFINITY;   
-        printf("[OVERFLOW] kind=float value=%e max=%e stored=%s | the value does not fit in a float\n",
-               d, FLT_MAX, f > 0 ? "+inf" : "-inf");
+        f = d > 0 ? INFINITY : -INFINITY;
+        printf("[OVERFLOW] kind=float value=%e max=%e stored=%s bits=0x%08X | the value does not fit in a float\n",
+               d, FLT_MAX, f > 0 ? "+inf" : "-inf", float_bits(f));
     }
     else {
         f = (float)d;
-        printf("[OK] stored=%e | the value fits in a float\n", f);
+        printf("[OK] stored=%e bits=0x%08X | the value fits in a float\n", f, float_bits(f));
     }
 
     printf("[RETURN] status=ok | finished normally\n");

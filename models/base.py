@@ -58,6 +58,7 @@ class Cell:
     simulated: bool = False       # True = drawn by Python, not measured by the C program
     emphasis: bool = False        # True = special box (the sign bit)
     tip: str = ""                 # tooltip text
+    address: str = ""             # memory address of the box, if known
 
 
 @dataclass
@@ -75,6 +76,7 @@ class MapRow:
     region: str
     status: str = ""
     damaged: bool = False
+    address: str = ""             # filled by topics that show addresses
 
 
 @dataclass
