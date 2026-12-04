@@ -3,7 +3,7 @@
 # No pip packages are needed: the project uses only the Python standard library.
 #
 # System requirements
-#   - Linux
+#   - Linux or Windows
 #   - Python 3.8 or newer
 #   - Tkinter   (Fedora: python3-tkinter   Ubuntu/Debian: python3-tk)
 #   - gcc
@@ -14,5 +14,12 @@
 # Install on Ubuntu/Debian:
 #   sudo apt install python3 python3-tk gcc
 #
+# Install on Windows:
+#   1. Python from https://www.python.org/downloads/ (keep tcl/tk, add to PATH)
+#   2. MSYS2 from https://www.msys2.org/, then in its UCRT64 terminal:
+#        pacman -S mingw-w64-ucrt-x86_64-gcc
+#   3. Add C:\msys64\ucrt64\bin to PATH
+#
 # Run (from the project folder, in the system terminal):
-#   python3 main.py
+#   Linux:   python3 main.py
+#   Windows: python main.py
