@@ -24,12 +24,14 @@ def _text(data) -> str:
 
 
 # Windows has no signals: a crash is a big exit code (NTSTATUS).
+# Windows has no signals: a crash is a big exit code (NTSTATUS).
 WINDOWS_CRASHES = {
     0xC0000005: "SIGSEGV",    # access violation
     0xC000001D: "SIGILL",     # illegal instruction
     0xC0000094: "SIGFPE",     # integer divide by zero
     0xC00000FD: "SIGSEGV",    # stack overflow
     0xC0000409: "SIGABRT",    # stack buffer overrun detected
+    0xC0000374: "SIGABRT",    # heap corruption
 }
 WINDOWS_ABORT_CODE = 3        # what abort() returns on Windows
 

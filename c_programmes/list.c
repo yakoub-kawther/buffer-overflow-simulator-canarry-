@@ -6,7 +6,7 @@
 
 #define N 3
 #define DATA_SIZE 8
-#define ADDR(p) ((unsigned long)(uintptr_t)(p))
+#define ADDR(p) ((unsigned long long)(uintptr_t)(p))
 
 struct node {
     char data[DATA_SIZE];

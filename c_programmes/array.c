@@ -4,7 +4,7 @@
 
 #define SIZE 5
 #define CANARY 0xDEADBEEF
-#define ADDR(p) ((unsigned long)(uintptr_t)(p))
+#define ADDR(p) ((unsigned long long)(uintptr_t)(p))
 
 /* the canary sits right after the array in memory */
 struct guarded_array {

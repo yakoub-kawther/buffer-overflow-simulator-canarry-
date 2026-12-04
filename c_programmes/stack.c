@@ -4,7 +4,7 @@
 
 #define CAP 5
 #define CANARY 0xDEADBEEF
-#define ADDR(p) ((unsigned long)(uintptr_t)(p))
+#define ADDR(p) ((unsigned long long)(uintptr_t)(p))
 
 struct int_stack {
     int top;

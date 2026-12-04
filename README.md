@@ -76,7 +76,7 @@ Replace `/path/to/...` with the full path of your project folder. If your editor
 
 ### Differences on Windows
 
-- **Crash messages:** signal names such as `SIGSEGV` and `SIGABRT` are not detected, so the crash banner does not appear.
+- **Crash messages:** Windows exit codes are translated to signal names where known; other non-zero codes are shown as numbers.
 - **Addresses:** the C programs print them as `unsigned long`, which is 32 bits on Windows, so 64-bit addresses are cut short.
 - **Memory layout:** the heap is arranged differently, so the RAM scenario may not behave as it does on Linux.
 
@@ -173,7 +173,7 @@ Exit code `2` means the program refused its arguments.
 │   ├── app.py           # Main window
 │   ├── theme.py         # Colors and fonts
 │   └── *_view.py        # Custom drawings for some topics
-└── requirments.txt      # System requirements (not a pip file)
+└── requirements.txt     # System requirements (not a pip file)
 ```
 
 ## Using the engine without the window

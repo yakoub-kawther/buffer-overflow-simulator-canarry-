@@ -8,7 +8,7 @@
 #define RAM_BLOCK 16         /* bytes asked from malloc */
 #define REAL (8 * BLOCK)     /* real size of the virtual devices */
 #define CLAIMED (16 * BLOCK) 
-#define ADDR(p) ((unsigned long)(uintptr_t)(p))
+#define ADDR(p) ((unsigned long long)(uintptr_t)(p))
 
 static void print_bytes(const char *when, const unsigned char *bytes, size_t n)
 {
